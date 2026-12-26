@@ -1673,7 +1673,7 @@ function reader(){
  const b=activeBook,r=db.runs[b.id]
  if(r.page>=b.p.length)return quiz()
  const chunks=b.p[r.page][0].match(/(?:\S+\s*){1,12}/g),part=Math.min(r.part||0,chunks.length-1),line=chunks[part].trim()
- view(hero(b.en,b.ru,'Страница '+(r.page+1)+' из '+b.p.length+' · Фраза '+(part+1)+' из '+chunks.length)+'<section class="frame"><p>Читай выделенную фразу вслух. Нажми на слово для перевода, дважды — чтобы сохранить.</p><article id="line"></article><button id="mic" class="gold">Читать вслух</button><button id="next">Дальше</button><p id="fb" role="status"></p><button id="say">Послушать фразу · 10 мон.</button></section>','lib')
+ view(hero(b.en,b.ru,'Страница '+(r.page+1)+' из '+b.p.length+' · Фраза '+(part+1)+' из '+chunks.length)+'<section class="frame"><p>Читай выделенную фразу вслух или про себя. Нажми на слово для перевода, дважды — чтобы сохранить.</p><article id="line"></article><button id="mic" class="gold">Читать вслух</button><button type="button" id="quiet"></button><button id="next">Дальше</button><p id="fb" role="status"></p><button id="say">Послушать фразу · 10 мон.</button></section>','lib')
  const mark=document.createElement('mark');mark.textContent=line
  $('line').append(document.createTextNode(chunks.slice(0,part).join('')),mark,document.createTextNode(' '+chunks.slice(part+1).join('')))
  mark.scrollIntoView?.({block:'center'})
@@ -1726,6 +1726,19 @@ function bookVocabulary(book,line){
  return JSON.stringify([...new Set([words.join(' '),...words,...nearby,'[unk]'])])
 }
 function setupMic(line,r,fb,mic,next,reading=activeBook,reward=true){
+
+ if(reward){
+  const toggle=$('quiet'),silent=!!db.quietReading;
+  toggle.textContent=silent?'Вернуть микрофон':'Без микрофона · 1 монета';
+  toggle.onclick=()=>{stop();db.quietReading=!silent;save();reader()};
+  if(silent)mic.style.display='none';
+  if(silent&&!r.ok){
+   fb.textContent='Читай про себя. Нажми «Дальше», чтобы получить 1 монету.';
+   const advance=next.onclick;next.disabled=false;
+   next.onclick=()=>{if(r.ok||!db.quietReading||next!==$('next'))return;r.ok=true;db.coins++;db.xp++;save();advance()};
+   return
+  }
+ }
  if(r.ok)return;
  if(!navigator.mediaDevices?.getUserMedia||!(window.AudioContext||window.webkitAudioContext)){mic.disabled=true;fb.textContent='Микрофон недоступен. Открой страницу в обычном браузере.';return}
  let finish=null;

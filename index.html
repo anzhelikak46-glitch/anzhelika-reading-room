@@ -1864,7 +1864,7 @@ function reader(){let b=activeBook,r=db.runs[b.id];if(r.page>=b.p.length)return 
  else if(words.length>12){for(let n=12;n>=6;n--)if(/[.,!?;:][”’"]?$/.test(words[n-1])){size=n;break}}
  groups.push(words.splice(0,size).join(' '))
  }
- const part=Math.min(r.part||0,groups.length-1),line=groups[part];selected='';view(hero('PAGE '+(false?1+Math.floor(r.page/2):r.page+1)+' OF '+(false?b.p.length/2:b.p.length),b.ru,b.en)+'<section class="frame"><p>Read aloud in English. Tap a word for its meaning. Double-tap to save it. Dotted words are new vocabulary.</p><div id="line" class="reading" lang="en"></div><p><button id="mic" class="gold">Read aloud</button><button id="next">Next phrase</button></p><p id="fb" class="feedback" role="status"></p><hr><button id="hint"></button><button id="say">Hear selected word · 10 coins</button><p id="help" role="status"></p></section>','lib');let fb=$('fb'),mic=$('mic'),next=$('next');const area=$('line');
+ const part=Math.min(r.part||0,groups.length-1),line=groups[part];selected='';view(hero('PAGE '+(false?1+Math.floor(r.page/2):r.page+1)+' OF '+(false?b.p.length/2:b.p.length),b.ru,b.en)+'<section class="frame"><p>Read aloud or silently. Tap a word for its meaning. Double-tap to save it. Dotted words are new vocabulary.</p><div id="line" class="reading" lang="en"></div><p><button id="mic" class="gold">Read aloud</button><button type="button" id="quiet"></button><button id="next">Next phrase</button></p><p id="fb" class="feedback" role="status"></p><hr><button id="hint"></button><button id="say">Hear selected word · 10 coins</button><p id="help" role="status"></p></section>','lib');let fb=$('fb'),mic=$('mic'),next=$('next');const area=$('line');
  if(groups.length>1){
  area.style.cssText='font:21px/1.7 Georgia,serif;text-align:left';
  area.append(document.createTextNode(groups.slice(0,part).join(' ')+' '));
@@ -1911,6 +1911,19 @@ function bookVocabulary(book,line){
  return JSON.stringify([...new Set([words.join(' '),...words,...nearby,'[unk]'])])
 }
 function setupMic(line,r,fb,mic,next,reading=activeBook,reward=true){
+
+ if(reward){
+  const toggle=$('quiet'),silent=!!db.quietReading;
+  toggle.textContent=silent?'Switch to microphone':'Read silently · 1 coin';
+  toggle.onclick=()=>{stop();db.quietReading=!silent;save();reader()};
+  if(silent)mic.style.display='none';
+  if(silent&&!r.ok){
+   fb.textContent='Read silently, then tap Next to earn 1 coin.';
+   const advance=next.onclick;next.disabled=false;
+   next.onclick=()=>{if(r.ok||!db.quietReading||next!==$('next'))return;r.ok=true;db.coins++;db.xp++;save();advance()};
+   return
+  }
+ }
  if(r.ok)return;
  if(!navigator.mediaDevices?.getUserMedia||!(window.AudioContext||window.webkitAudioContext)){mic.disabled=true;fb.textContent='Microphone capture is unavailable here. Open this file directly in Chrome, Edge or Safari.';return}
  let finish=null;
